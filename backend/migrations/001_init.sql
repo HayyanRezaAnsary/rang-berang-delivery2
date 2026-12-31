@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS admins(id serial PRIMARY KEY,email text UNIQUE NOT NULL,password_hash text NOT NULL);
+CREATE TABLE IF NOT EXISTS delivery_partners(id serial PRIMARY KEY,name text NOT NULL,mobile text UNIQUE NOT NULL CHECK(mobile ~ '^[6-9][0-9]{9}$'),approved boolean NOT NULL DEFAULT true,online boolean NOT NULL DEFAULT false);
+CREATE TABLE IF NOT EXISTS partner_sessions(token_hash text PRIMARY KEY,role text NOT NULL,user_id int NOT NULL,expires_at timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS otp_codes(mobile text PRIMARY KEY,code_hash text NOT NULL,attempts int NOT NULL DEFAULT 0,sent_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS orders(id serial PRIMARY KEY,partner_id int REFERENCES delivery_partners,store text NOT NULL,customer_mobile text NOT NULL,address text NOT NULL,pay numeric(10,2) NOT NULL CHECK(pay>=0),status text NOT NULL DEFAULT 'pending',delivery_hash text,delivery_attempts int NOT NULL DEFAULT 0);
+CREATE UNIQUE INDEX IF NOT EXISTS one_active_order ON orders(partner_id) WHERE status NOT IN('pending','delivered','failed','cancelled');
+CREATE TABLE IF NOT EXISTS order_status_history(id serial PRIMARY KEY,order_id int NOT NULL REFERENCES orders,status text NOT NULL,at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS qr_codes(id serial PRIMARY KEY,code_hash text UNIQUE NOT NULL,active boolean NOT NULL DEFAULT true,created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS qr_scan_logs(id serial PRIMARY KEY,partner_id int NOT NULL REFERENCES delivery_partners,result text NOT NULL,at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS earnings(order_id int PRIMARY KEY REFERENCES orders,partner_id int NOT NULL REFERENCES delivery_partners,amount numeric(10,2) NOT NULL,at timestamptz DEFAULT now());
+ALTER TABLE qr_codes ADD COLUMN IF NOT EXISTS code text;
